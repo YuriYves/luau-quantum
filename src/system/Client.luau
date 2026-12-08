@@ -58,7 +58,7 @@ const function REALLOC(Buffer: buffer, Used: size_t, Capacity: size_t): buffer
 	return Grown
 end
 
-const function PRCLISTEN(Address: uint8_t, Data: auto): ()
+const function PRCLISTEN(Address: size_t, Data: auto): ()
 	if const Listener: array<callback> = LISTENERS[Address] then
 		for _, Callback: callback in Listener do Callback(Data) end
 	end
@@ -68,7 +68,7 @@ const function PRCINBUF(Buffer: buffer): ()
 	const Length: size_t	= buffer.len(Buffer)
 	local Offset: size_t	= 0
 	while Offset < Length do
-		const Address: uint8_t	= buffer.readu8(Buffer, Offset)
+		const Address: size_t	= buffer.readu8(Buffer, Offset)
 		if const Read: read		= READ[Address] then
 			task.spawn(PRCLISTEN, Address, Read(Buffer, Offset + 1))
 		end
@@ -111,11 +111,9 @@ type reliable	= RemoteEvent
 type unreliable	= UnreliableRemoteEvent
 
 type auto		= any
-
 type size_t		= number
-type uint8_t	= number
 
-type ids		= hash<string, uint8_t>
+type ids		= hash<string, size_t>
 
 type callback	= ( auto )	-> ()
 type write		= ( buffer, size_t, auto ) 	-> ()
@@ -138,7 +136,7 @@ type hash<K=string, V=size_t>	= { [K]: V }
 --//===---------------------------------===//
 
 return function(Name: string): packet
-	if const Address: uint8_t	= NAMES[Name] then
+	if const Address: size_t	= NAMES[Name] then
 		if const Packet: packet = PACKETS[Address] then
 			return Packet
 		end
@@ -160,6 +158,7 @@ return function(Name: string): packet
 				
 				if Length > RELCAP then
 					RELCAP	*= 2
+					while RELCAP < Length do RELCAP *= 2 end
 					RELBUF	= REALLOC(RELBUF, Offset, RELCAP)
 				end
 				
@@ -176,6 +175,7 @@ return function(Name: string): packet
 				
 				if Length > UNRELCAP then
 					UNRELCAP	*= 2
+					while RELCAP < Length do RELCAP *= 2 end
 					UNRELBUF	= REALLOC(UNRELBUF, Offset, UNRELCAP)
 				end
 				
