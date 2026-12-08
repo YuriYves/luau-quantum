@@ -8,7 +8,7 @@
 --// Types
 --//===---------------------------------===//
 
-type packet<T=Player>	= {
+type packet<T=Player>	= (Name: string) -> {
 	SendReliable		: ( Data: any, Player: T ) 	-> (),
 	SendUnreliable		: ( Data: any, Player: T ) 	-> (),
 	Listen				: ( (...any)->(any) ) 		-> (),
