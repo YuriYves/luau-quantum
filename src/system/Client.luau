@@ -26,7 +26,7 @@ const RunService				= game:GetService('RunService')
 const WRITE		: array<write>	= require('../Packet/Write')
 const READ		: array<read>	= require('../Packet/Read')
 const OFFSET	: array<size_t>	= require('../Packet/Offset')
-const NAMES		: ids			= require('../Packet/Names') :: ids
+const NAMES		: hash			= require('../Packet/Names') :: hash
 
 --//===---------------------------------===//
 --// Tables
@@ -112,8 +112,6 @@ type unreliable	= UnreliableRemoteEvent
 
 type auto		= any
 type size_t		= number
-
-type ids		= hash<string, size_t>
 
 type callback	= ( auto )	-> ()
 type write		= ( buffer, size_t, auto ) 	-> ()
