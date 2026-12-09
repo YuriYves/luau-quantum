@@ -17,4 +17,4 @@ end
 --// Return
 --//===---------------------------------===//
 
-return { SCHEMA_READ }
+return table.freeze({ SCHEMA_READ })
