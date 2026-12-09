@@ -15,4 +15,4 @@ end
 --// Return
 --//===---------------------------------===//
 
-return { SCHEMA_WRITE }
+return table.freeze({ SCHEMA_WRITE })
