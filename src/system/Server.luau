@@ -27,7 +27,7 @@ const PlayersService			= game:GetService('Players')
 const WRITE		: array<write>	= require('../Packet/Write')
 const READ		: array<read>	= require('../Packet/Read')
 const OFFSET	: array<size_t>	= require('../Packet/Offset')
-const NAMES		: ids			= require('../Packet/Names') :: ids
+const NAMES		: hash			= require('../Packet/Names') :: hash
 
 --//===---------------------------------===//
 --// Tables
@@ -85,8 +85,8 @@ const function DELIDX(Table: hash<Player, channel>, Dirty: array<Player>, Top: s
 end
 
 const function REALLOC(Channel: channel, Buffer: buffer, Used: size_t, Length: size_t): buffer
-	local Capacity: size_t	= 2 * Channel[3]
-	while Capacity < Length do Capacity *= 2 end
+	local Capacity: size_t	= Channel[3]
+	repeat Capacity *= 2 until Capacity >= Length
 	
 	const Grown: buffer		= buffer.create(Capacity)
 	buffer.copy(Grown, 0, Buffer, 0, Used)
@@ -98,10 +98,8 @@ const function REALLOC(Channel: channel, Buffer: buffer, Used: size_t, Length: s
 	return Grown
 end
 
-const function PRCLISTEN(Address: size_t, Data: auto, Sender: Player): ()
-	if const Listener: array<callback> = LISTENERS[Address] then
-		for _, Callback: callback in Listener do Callback(Data, Sender) end
-	end
+const function PRCLISTEN(Listener: array<callback>, Data: auto, Sender: Player): ()
+	for _, Callback: callback in Listener do Callback(Data, Sender) end
 end
 
 const function PRCINBUF(Sender: Player, Buffer: buffer): ()
@@ -110,9 +108,7 @@ const function PRCINBUF(Sender: Player, Buffer: buffer): ()
 	
 	while Offset < Length do
 		const Address: size_t	= buffer.readu8(Buffer, Offset)		
-		if const Read: read		= READ[Address] then
-			task.spawn(PRCLISTEN, Address, Read(Buffer, Offset + 1), Sender)
-		end
+		if const Listener: array<callback> = LISTENERS[Address] then task.spawn(PRCLISTEN, Listener, READ[Address](Buffer, Offset + 1), Sender) end
 		Offset	+= OFFSET[Address] + 1
 	end
 end
@@ -187,8 +183,6 @@ type unreliable	= UnreliableRemoteEvent
 type auto		= any
 type size_t		= number
 
-type ids		= hash<string, size_t>
-
 type channel	= array<auto>
 type callback	= ( auto, Player ) -> ()
 type write		= ( buffer, size_t, auto ) 	-> ()
@@ -232,9 +226,7 @@ return function(Name: string): packet
 					const Offset: size_t	= Channel[2]
 					const Length: size_t	= Offset + Frame
 					
-					if Length > Channel[3] then
-						Buffer	= REALLOC(Channel, Buffer, Offset, Length)
-					end
+					if Length > Channel[3] then Buffer = REALLOC(Channel, Buffer, Offset, Length) end
 					
 					buffer.writeu8(Buffer, Offset, Address)
 					Write(Buffer, Offset + 1, Data)
@@ -253,9 +245,7 @@ return function(Name: string): packet
 					const Offset: size_t	= Channel[2]
 					const Length: size_t	= Offset + Frame
 					
-					if Length > Channel[3] then
-						Buffer	= REALLOC(Channel, Buffer, Offset, Length)
-					end
+					if Length > Channel[3] then Buffer = REALLOC(Channel, Buffer, Offset, Length) end
 					
 					buffer.writeu8(Buffer, Offset, Address)
 					Write(Buffer, Offset + 1, Data)
