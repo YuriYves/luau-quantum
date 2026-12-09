@@ -52,16 +52,15 @@ local UNRELBUF	: buffer,
 --// Private
 --//===---------------------------------===//
 
-const function REALLOC(Buffer: buffer, Used: size_t, Capacity: size_t): buffer
+const function REALLOC(Buffer: buffer, Used: size_t, Capacity: size_t, Length: size_t): (buffer, size_t)
+	repeat Capacity *= 2 until Capacity >= Length
 	const Grown: buffer	= buffer.create(Capacity)
 	buffer.copy(Grown, 0, Buffer, 0, Used)
-	return Grown
+	return Grown, Capacity
 end
 
-const function PRCLISTEN(Address: size_t, Data: auto): ()
-	if const Listener: array<callback> = LISTENERS[Address] then
-		for _, Callback: callback in Listener do Callback(Data) end
-	end
+const function PRCLISTEN(Listener: array<callback>, Data: auto): ()
+	for _, Callback: callback in Listener do Callback(Data) end
 end
 
 const function PRCINBUF(Buffer: buffer): ()
@@ -69,9 +68,7 @@ const function PRCINBUF(Buffer: buffer): ()
 	local Offset: size_t	= 0
 	while Offset < Length do
 		const Address: size_t	= buffer.readu8(Buffer, Offset)
-		if const Read: read		= READ[Address] then
-			task.spawn(PRCLISTEN, Address, Read(Buffer, Offset + 1))
-		end
+		if const Listener: array<callback> = LISTENERS[Address] then task.spawn(PRCLISTEN, Listener, READ[Address](Buffer, Offset + 1)) end
 		Offset	+= OFFSET[Address] + 1
 	end
 end
@@ -155,9 +152,7 @@ return function(Name: string): packet
 				const Length: size_t	= Offset + Frame
 				
 				if Length > RELCAP then
-					RELCAP	*= 2
-					while RELCAP < Length do RELCAP *= 2 end
-					RELBUF	= REALLOC(RELBUF, Offset, RELCAP)
+					RELBUF, RELCAP	= REALLOC(RELBUF, Offset, RELCAP, Length)
 				end
 				
 				const Buffer: buffer	= RELBUF
@@ -172,9 +167,7 @@ return function(Name: string): packet
 				const Length: size_t	= Offset + Frame
 				
 				if Length > UNRELCAP then
-					UNRELCAP	*= 2
-					while RELCAP < Length do RELCAP *= 2 end
-					UNRELBUF	= REALLOC(UNRELBUF, Offset, UNRELCAP)
+					UNRELBUF, UNRELCAP	= REALLOC(UNRELBUF, Offset, UNRELCAP, Length)
 				end
 				
 				const Buffer: buffer	= UNRELBUF
